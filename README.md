@@ -1,106 +1,57 @@
-# 🩺 Docto-Rbooking API
-[![Laravel](https://img.shields.io/badge/Laravel-13.0-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
-[![Docker](https://img.shields.io/badge/Docker-Sail-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://laravel.com/docs/sail)
-[![JWT](https://img.shields.io/badge/JWT-Authentication-black?style=for-the-badge&logo=json-web-tokens&logoColor=white)](https://jwt.io)
+# Doctor Booking API
 
-A robust, enterprise-grade backend API for a **Doctor Appointment Management System**. Built with a focus on clean architecture, scalability, and strict security standards.
+A REST API for clinic appointment booking, built on Laravel 13. Patients search doctors by specialty and availability, book a slot, pay, and leave a review. Doctors publish their working hours. Admins manage both.
 
----
+## Architecture
 
-## 🏗️ Technical Architecture
-This project follows professional software engineering standards:
-- **Service-Repository Pattern**: Decoupling business logic from data access for high maintainability.
-- **RBAC (Role-Based Access Control)**: Powered by `spatie/laravel-permission` with dedicated roles for **Patients**, **Doctors**, and **Admins**.
-- **Atomic Operations**: Ensuring data integrity during appointment bookings and payment processing.
-- **Idempotent Scheduling**: Intelligent slot management that handles overlaps gracefully.
+- **Service and repository layers**, so controllers stay thin and business rules live in one place.
+- **Role-based access control** with `spatie/laravel-permission`: patient, doctor, admin.
+- **Slot management** that rejects overlapping bookings and keeps booking and payment consistent.
+- **Payment webhooks** with transaction records, so a booking is only confirmed when the provider confirms the charge.
+- **JWT authentication** for the API, with roles assigned at registration.
 
----
+## Database
 
-## 📊 Database Schema (ERD)
-The following diagram illustrates the core relationships within the system:
+Fourteen migrations define the schema. The core tables are `doctors`, `specialties`, `time_slots`, `appointments`, `payments` and `reviews`, plus `locales` and `translations` for localized content and `settings` for runtime configuration.
 
 ```mermaid
 erDiagram
-    User ||--o{ Role : "has roles"
+    User ||--o{ Appointment : "books as patient"
     User ||--o| Doctor : "has profile"
-    User ||--o{ Appointment : "as patient"
-    User ||--o{ Payment : "makes"
-    
     Doctor ||--o{ TimeSlot : defines
     Doctor ||--o{ Appointment : receives
     Doctor }|--|| Specialty : "belongs to"
-    
-    Appointment ||--|| Payment : payment
-    Appointment ||--o{ Review : reviews
+    Appointment ||--|| Payment : "is paid by"
+    Appointment ||--o{ Review : "is reviewed in"
     Appointment }|--|| TimeSlot : uses
-
-    User {
-        string id
-        string name
-        string email
-    }
-    Doctor {
-        string id
-        string specialty_id
-        decimal session_price
-    }
-    Appointment {
-        string id
-        string patient_id
-        string doctor_id
-        string status
-    }
 ```
 
----
+## Running it
 
-## 🚀 Key Features
-- **Smart Scheduling**: Bulk-create/update available time slots for doctors with collision detection.
-- **Appointment Lifecycle**: Seamless flow from Booking -> Confirmation -> Payment -> Review.
-- **Payment Integration**: Webhook support for payment gateways and automated transaction tracking.
-- **Search & Filter**: Find doctors by specialty, availability, or ratings.
-- **Advanced Auth**: JWT-based authentication with automatic role assignments.
+Requires Docker.
 
----
-
-## 🛠️ Requirements & Setup
-
-### Prerequisites
-- Docker Installed (Desktop/Engine)
-- Laravel Sail
-
-### Quick Installation
 ```bash
-# 1. Clone the repository
-git clone https://github.com/your-username/Doctor-Booking-API.git
+git clone https://github.com/MohammedTaha187/Doctor-Booking-API.git
 cd Doctor-Booking-API
-
-# 2. Start the environment
-./vendor/bin/sail up -d
-
-# 3. Install dependencies
-./vendor/bin/sail composer install
-
-# 4. Setup environment
 cp .env.example .env
+./vendor/bin/sail up -d
+./vendor/bin/sail composer install
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan jwt:secret
-
-# 5. Run migrations and seed the system
 ./vendor/bin/sail artisan migrate --seed
 ```
 
----
+## API documentation
 
-## 🧪 Testing with Postman
-A comprehensive **Postman Collection** is included in the root directory:
-- `Docto-Rbooking-Api.postman_collection.json`
-- Includes pre-configured environment variables and **one-click testing** for Admin, Doctor, and Patient flows.
+- Generate the Scribe docs with `./vendor/bin/sail artisan scribe:generate`, then open `/api/documentation`.
+- `Doctor-Booking-Api.postman_collection.json` in the repository root includes the Admin, Doctor and Patient flows with variables already wired up.
 
-## 👨‍💻 Author
-**Muhammad Taha**  
-*Backend Developer*
+## Testing
 
----
-*Built with ❤️ using Clean Code principles.*
+```bash
+./vendor/bin/sail test
+```
+
+## Author
+
+Mohammed Taha, backend developer, Cairo.
